@@ -18,6 +18,8 @@ class ImageHolder extends StatelessWidget {
 
   final EdgeInsets padding;
 
+  final ColorFilter? colorFilter;
+
   final double size;
 
   const ImageHolder({
@@ -29,6 +31,7 @@ class ImageHolder extends StatelessWidget {
     this.onImageError,
     this.focusNode,
     this.padding = const .fromLTRB(4.0, 8.0, 4.0, 8.0),
+    this.colorFilter,
   });
 
   @override
@@ -74,6 +77,7 @@ class ImageHolder extends StatelessWidget {
             padding: .zero,
             image: image,
             fit: .cover,
+            colorFilter: colorFilter,
             onImageError: (error, stack) {
               Log.err(error, 'image_error', stack);
               onImageError?.call();
@@ -91,8 +95,9 @@ class EditImageHolder extends StatelessWidget {
   final void Function(String)? onSelected;
   final void Function()? onPressed;
   final double size;
+  final ColorFilter? colorFilter;
 
-  const EditImageHolder({super.key, this.path, this.onSelected, this.onPressed, this.size = 256})
+  const EditImageHolder({super.key, this.path, this.onSelected, this.onPressed, this.colorFilter, this.size = 256})
     : assert(onSelected != null || onPressed != null);
 
   @override
@@ -106,6 +111,7 @@ class EditImageHolder extends StatelessWidget {
       image: image,
       title: path == null ? S.imageHolderCreate : S.imageHolderUpdate,
       size: size,
+      colorFilter: colorFilter,
       onPressed:
           onPressed ??
           () async {

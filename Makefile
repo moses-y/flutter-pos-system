@@ -23,7 +23,7 @@ test: ## Run tests
 
 .PHONY: test-golden
 test-golden: ## Run tests
-	flutter test --tags golden --update-goldens
+	flutter test test/ui/printer/golden_test.dart --tags golden --update-goldens
 
 .PHONY: test-coverage
 test-coverage: ## Run tests with coverage

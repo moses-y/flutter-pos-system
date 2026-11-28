@@ -131,7 +131,7 @@ class PrinterReceiptView extends StatelessWidget {
         defaultVerticalAlignment: .middle,
         columnWidths: columnWidths,
         border: TableBorder(
-          horizontalInside: BorderSide(color: color.outlineVariant),
+          horizontalInside: BorderSide(color: color.outline),
           top: BorderSide(color: color.outline),
           bottom: BorderSide(color: color.outline),
         ),
@@ -250,7 +250,7 @@ class PrinterReceiptView extends StatelessWidget {
           TableRow(
             decoration: i == 1
                 ? BoxDecoration(
-                    border: Border(top: BorderSide(color: color.outlineVariant)),
+                    border: Border(top: BorderSide(color: color.outline)),
                   )
                 : null,
             children: [
@@ -391,6 +391,9 @@ class _ImageViewerState extends State<_ImageViewer> {
 
   @override
   Widget build(BuildContext context) {
-    return _image == null ? const SizedBox.shrink() : RawImage(image: _image, fit: .cover, alignment: .center);
+    if (_image == null) {
+      return const SizedBox.shrink();
+    }
+    return RawImage(image: _image, fit: .cover, alignment: .center); // invertColors: widget.template != null);
   }
 }

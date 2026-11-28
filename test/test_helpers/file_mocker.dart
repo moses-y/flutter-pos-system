@@ -1,3 +1,5 @@
+import 'dart:io' show File;
+
 // ignore: depend_on_referenced_packages
 import 'package:cross_file/cross_file.dart' as cross_file;
 import 'package:file/memory.dart';
@@ -7,6 +9,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:image_cropper/image_cropper.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
+// ignore: depend_on_referenced_packages
+import 'package:path/path.dart' as path;
 import 'package:possystem/models/xfile.dart';
 
 import '../mocks/mock_helpers.dart';
@@ -235,4 +239,18 @@ final class MockPlatformFile extends PlatformFile {
   @override
   // TODO: implement xFile
   cross_file.XFile get xFile => throw UnimplementedError();
+}
+
+File resolveGoldenFile(String relativePath) {
+  final comparator = goldenFileComparator;
+  if (comparator is LocalFileComparator) {
+    // comparator.basedir is a Uri pointing to the directory of the current test file
+    // (e.g., .../test/ui/printer/)
+    final filePath = path.normalize(path.join(comparator.basedir.toFilePath(), relativePath));
+    final file = File(filePath);
+    file.parent.createSync(recursive: true);
+
+    return file;
+  }
+  throw UnsupportedError('Unsupported GoldenFileComparator: ${comparator.runtimeType}');
 }

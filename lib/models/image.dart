@@ -67,7 +67,8 @@ class RGBImage extends ImageBytes {
         int threshold = mean - c;
 
         final int currentLuminance = _pixelToLuminance(rowOffset + x * 4);
-        result[y * width + x] = currentLuminance > threshold ? 255 : 0;
+        final bool isWhite = currentLuminance > threshold;
+        result[y * width + x] = isWhite ? 255 : 0;
       }
     }
     return GrayImage(result, width: width);
@@ -93,7 +94,7 @@ class RGBImage extends ImageBytes {
         final int idx = y * width + x;
         final double oldVal = buffer[idx];
         final double newVal = oldVal >= threshold ? 255.0 : 0.0;
-        result[idx] = newVal == 255.0 ? 255 : 0;
+        result[idx] = newVal == 255 ? 255 : 0;
 
         final double error = oldVal - newVal;
         // Distribute error to neighboring pixels in buffer
@@ -142,23 +143,42 @@ class RGBImage extends ImageBytes {
 class GrayImage extends ImageBytes {
   const GrayImage(super.bytes, {required super.width});
 
-  /// Simple binary bitmap using a fixed global threshold (0 by default).
-  /// Retained for backward compatibility.
-  ConstantImage toBitMap({bool mirrored = true, bool invert = true}) {
-    final result = Uint8List((bytes.length / 8).ceil());
-    for (var i = 0; i < bytes.length; i++) {
-      // > 0 for white, 0 for black
-      final write = invert ? bytes[i] > 0 : bytes[i] == 0;
-      if (write) {
-        if (mirrored) {
-          // 1 for black pixel, 0 for white pixel
-          result[i ~/ 8] |= 1 << (i % 8);
-        } else {
-          result[i ~/ 8] |= 1 << (7 - i % 8);
+  /// Convert 8-bit grayscale to 1-bit binary using Atkinson dithering.
+  ConstantImage toBitMap({bool mirrored = true}) {
+    final height = bytes.length ~/ width;
+    final buf = Int16List.fromList(bytes);
+    final out = Uint8List((bytes.length / 8).ceil());
+
+    void add(int x, int y, int e) {
+      if (x < 0 || x >= width || y >= height) return;
+      buf[y * width + x] += e;
+    }
+
+    for (var y = 0; y < height; y++) {
+      for (var x = 0; x < width; x++) {
+        final i = y * width + x;
+        final old = buf[i].clamp(0, 255);
+        final isBlack = old < 128;
+        final err = (old - (isBlack ? 0 : 255)) ~/ 8;
+        add(x + 1, y, err);
+        add(x + 2, y, err);
+        add(x - 1, y + 1, err);
+        add(x, y + 1, err);
+        add(x + 1, y + 1, err);
+        add(x, y + 2, err);
+
+        // print one dot if this pixel is black.
+        if (isBlack) {
+          if (mirrored) {
+            // 1 will tell thermal printer to print
+            out[i ~/ 8] |= 1 << (i % 8);
+          } else {
+            out[i ~/ 8] |= 1 << (7 - i % 8);
+          }
         }
       }
     }
-    return ConstantImage(result, width: width);
+    return ConstantImage(out, width: width);
   }
 
   Future<ui.Image> toUIImage() {

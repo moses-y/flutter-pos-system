@@ -28,7 +28,10 @@ class ImageableContainer extends StatelessWidget {
             style: style,
             child: RepaintBoundary(
               key: controller.key,
-              child: Column(mainAxisSize: .min, crossAxisAlignment: .stretch, children: children),
+              child: ColoredBox(
+                color: Colors.white,
+                child: Column(mainAxisSize: .min, crossAxisAlignment: .stretch, children: children),
+              ),
             ),
           ),
         ),

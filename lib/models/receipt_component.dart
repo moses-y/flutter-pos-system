@@ -471,7 +471,7 @@ class ImageComponent extends ReceiptComponent {
     final image = await convert(imagePath, binaryAlgorithm);
     if (image != null) {
       final bytes = img.PngEncoder().encode(image.toImage());
-      final dir = await ImageComponent._getBaseDir();
+      final dir = await _getBaseDir();
       final dst = XFile.timestampFilename(folder: dir.path, suffix: '.png');
       await XFile(dst).file.writeAsBytes(bytes.toList());
 
