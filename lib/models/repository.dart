@@ -4,6 +4,52 @@ import 'package:possystem/helpers/logger.dart';
 import 'package:possystem/models/model.dart';
 import 'package:possystem/services/storage.dart';
 
+/// Registry extends [Repository] to provide a way to manage items in the repository.
+abstract class Registry<T extends Model> extends ChangeNotifier with Repository<T>, RepositoryStorage<T> {
+  /// Whether the setting has been set.
+  /// If not, it will create a new record in the storage.
+  /// Default true to make test easier.
+  bool _hasSet = true;
+
+  String get prefix => 'items';
+
+  @override
+  RepositoryStorageType get repoType => .repoModel;
+
+  @override
+  Future<void> initialize({String? record}) async {
+    await super.initialize(record: prefix);
+
+    final data = await Storage.instance.get(storageStore, 'setting');
+    _hasSet = data.isNotEmpty;
+    prepareSetting(data);
+  }
+
+  void prepareSetting(Map<String, Object?> data);
+
+  Future<void> saveSetting(Map<String, Object?> data) async {
+    if (!_hasSet) {
+      await Storage.instance.add(storageStore, 'setting', {});
+    }
+
+    Log.ger('save_setting', {'type': storageStore.name});
+
+    await Storage.instance.set(storageStore, {'setting': data});
+
+    notifyListeners();
+  }
+
+  @override
+  Future<void> saveItem(T item) async {
+    if (_items.isEmpty) {
+      await Storage.instance.add(storageStore, prefix, {});
+    }
+
+    return super.saveItem(item);
+  }
+}
+
+/// Repository store items as [Model].
 mixin Repository<T extends Model> on ChangeNotifier {
   Map<String, T> _items = {};
 
@@ -136,6 +182,7 @@ mixin Repository<T extends Model> on ChangeNotifier {
   Future<void> dropItems();
 }
 
+/// Items inside repository can be ordered by index
 mixin RepositoryOrderable<T extends ModelOrderable> on Repository<T> {
   /// sorted by index
   @override
@@ -168,6 +215,7 @@ mixin RepositoryOrderable<T extends ModelOrderable> on Repository<T> {
   }
 }
 
+/// Items inside repository can be searched by similarity
 mixin RepositorySearchable<T extends ModelSearchable> on Repository<T> {
   List<T> sortBySimilarity(String text, {int limit = 10}) {
     final similarities = items.map((e) => MapEntry(e.id, e.getSimilarity(text))).where((e) => e.value > 0).toList();

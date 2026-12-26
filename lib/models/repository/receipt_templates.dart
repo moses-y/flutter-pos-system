@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:possystem/helpers/logger.dart';
 import 'package:possystem/models/model.dart';
 import 'package:possystem/models/objects/receipt_template_object.dart';
 import 'package:possystem/models/receipt_component.dart';
@@ -9,14 +8,11 @@ import 'package:possystem/translator.dart';
 
 const _defaultId = '__default';
 
-class ReceiptTemplates extends ChangeNotifier with Repository<ReceiptTemplate>, RepositoryStorage<ReceiptTemplate> {
+class ReceiptTemplates extends Registry<ReceiptTemplate> {
   static late ReceiptTemplates instance;
 
   @override
   final Stores storageStore = .receiptTemplates;
-
-  @override
-  RepositoryStorageType get repoType => .repoModel;
 
   String? selectedId;
 
@@ -30,13 +26,8 @@ class ReceiptTemplates extends ChangeNotifier with Repository<ReceiptTemplate>, 
   }
 
   @override
-  Future<void> initialize({String? record}) async {
-    await super.initialize(record: record);
-
-    final data = await Storage.instance.get(storageStore, 'setting');
+  void prepareSetting(Map<String, Object?> data) {
     selectedId = data['selectedId'] as String?;
-
-    prepareDefault();
   }
 
   /// Get the current enabled template
@@ -50,7 +41,7 @@ class ReceiptTemplates extends ChangeNotifier with Repository<ReceiptTemplate>, 
   Future<void> changeSelected(String id) async {
     if (selectedId != id) {
       selectedId = id;
-      await _saveProperties();
+      await saveSetting({'selectedId': selectedId});
     }
   }
 
@@ -60,16 +51,6 @@ class ReceiptTemplates extends ChangeNotifier with Repository<ReceiptTemplate>, 
       ReceiptTemplate(id: _defaultId, name: '', components: ReceiptTemplate.getDefaultComponents()),
       save: false,
     );
-  }
-
-  Future<void> _saveProperties() async {
-    Log.ger('update_repo', {'type': storageStore.name});
-
-    await Storage.instance.set(storageStore, {
-      'setting': {'selectedId': selectedId},
-    });
-
-    notifyListeners();
   }
 }
 

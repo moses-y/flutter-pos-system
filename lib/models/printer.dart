@@ -22,13 +22,18 @@ import 'package:possystem/ui/order/widgets/checkout_receipt_dialog.dart';
 typedef BluetoothDevice = bt.BluetoothDevice;
 typedef PrinterManufactory = bt.PrinterManufactory;
 
-class Printers extends ChangeNotifier with Repository<Printer>, RepositoryStorage<Printer> {
+class Printers extends Registry<Printer> {
+  static const itemPrefix = 'printer';
+
   static late Printers instance;
 
   PrinterDensity density = PrinterDensity.normal;
 
   @override
   final Stores storageStore = .printers;
+
+  @override
+  String get prefix => itemPrefix;
 
   Printers() {
     instance = this;
@@ -39,9 +44,6 @@ class Printers extends ChangeNotifier with Repository<Printer>, RepositoryStorag
 
   @override
   List<Printer> get itemList => items.sorted((a, b) => a.compareTo(b));
-
-  @override
-  RepositoryStorageType get repoType => .repoModel;
 
   bool get hasConnected => items.any((e) => e.connected);
 
@@ -57,27 +59,13 @@ class Printers extends ChangeNotifier with Repository<Printer>, RepositoryStorag
   }
 
   @override
-  Future<void> initialize({String? record}) async {
-    // follow [Printer.prefix]
-    await super.initialize(record: 'printer');
-
-    final data = await Storage.instance.get(storageStore, 'setting');
+  void prepareSetting(Map<String, Object?> data) {
     density = PrinterDensity.values.elementAtOrNull(data['density'] as int? ?? 0) ?? PrinterDensity.normal;
-
-    // storage must make sure parent is initialized, so we need to
-    // set printer to `{}`, otherwise we will failed to add printer
-    // to the storage.
-    if (isEmpty && data.isEmpty) {
-      await Future.wait([
-        Storage.instance.add(storageStore, 'setting', {'density': density.index}),
-        Storage.instance.add(storageStore, 'printer', {}),
-      ]);
-    }
   }
 
   Future<void> changeDensity(PrinterDensity newDensity) {
     density = newDensity;
-    return _saveProperties();
+    return saveSetting({'density': density.index});
   }
 
   /// Generate receipt in pixel format.
@@ -124,16 +112,6 @@ class Printers extends ChangeNotifier with Repository<Printer>, RepositoryStorag
       );
     }
   }
-
-  Future<void> _saveProperties() async {
-    Log.ger('update_repo', {'type': storageStore.name, 'density': density.index});
-
-    await Storage.instance.set(storageStore, {
-      'setting': {'density': density.index},
-    });
-
-    notifyListeners();
-  }
 }
 
 class Printer extends Model<PrinterObject> with ModelStorage<PrinterObject> implements Comparable<Printer> {
@@ -155,7 +133,7 @@ class Printer extends Model<PrinterObject> with ModelStorage<PrinterObject> impl
   Printers get repository => .instance;
 
   @override
-  String get prefix => 'printer.$id';
+  String get prefix => '${Printers.itemPrefix}.$id';
 
   bool get connected => isLocalTest ? true : p.connected;
 

@@ -288,13 +288,24 @@ void main() {
     test('Printers empty', () async {
       when(storage.get(.printers, any)).thenAnswer((_) => Future.value({}));
       when(storage.add(any, any, any)).thenAnswer((_) async {});
+      when(storage.set(any, any)).thenAnswer((_) async {});
 
-      await Printers().initialize();
+      final printers = Printers();
+      await printers.initialize();
 
-      // required to be initialized, otherwise we cannot set new printer by
-      // storage.set(), since there is no `{}` for it to set.
-      verify(storage.add(.printers, 'setting', {'density': 0})).called(1);
+      await printers.saveItem(Printer(id: 'my-id'));
+      await printers.saveSetting({'density': 1});
+
+      verify(storage.add(.printers, 'setting', {})).called(1);
       verify(storage.add(.printers, 'printer', {})).called(1);
+      verify(
+        storage.set(.printers, {
+          'setting': {'density': 1},
+        }),
+      ).called(1);
+      verify(
+        storage.set(.printers, argThat(predicate((value) => value is Map && value.containsKey('printer.my-id')))),
+      ).called(1);
     });
 
     test('Printers', () async {
@@ -316,7 +327,7 @@ void main() {
     });
 
     test('Receipt Templates', () async {
-      when(storage.get(.receiptTemplates)).thenAnswer(
+      when(storage.get(.receiptTemplates, 'items')).thenAnswer(
         (_) => Future.value({
           'id': {
             'name': 'name',

@@ -125,6 +125,21 @@ class _ReceiptTemplateModalState extends State<ReceiptTemplateModal> with ItemMo
     super.dispose();
   }
 
+  @override
+  Future<void> updateItem() async {
+    final object = ReceiptTemplateObject(name: _nameController.text, components: _components);
+
+    if (widget.isNew) {
+      await ReceiptTemplates.instance.addItem(ReceiptTemplate.fromObject(object));
+    } else {
+      await widget.template!.update(object);
+    }
+
+    if (mounted && context.canPop()) {
+      context.pop();
+    }
+  }
+
   Widget _buildTemplateWidget() {
     return ClipPath(
       clipper: ReceiptSawtoothClipper(bottomOffset: kFABSpacing),
@@ -223,20 +238,5 @@ class _ReceiptTemplateModalState extends State<ReceiptTemplateModal> with ItemMo
       context: context,
       builder: (context) => ReceiptComponentModal(component: component),
     );
-  }
-
-  @override
-  Future<void> updateItem() async {
-    final object = ReceiptTemplateObject(name: _nameController.text, components: _components);
-
-    if (widget.isNew) {
-      await ReceiptTemplates.instance.addItem(ReceiptTemplate(name: object.name!, components: object.components));
-    } else {
-      await widget.template!.update(object);
-    }
-
-    if (mounted && context.canPop()) {
-      context.pop();
-    }
   }
 }
